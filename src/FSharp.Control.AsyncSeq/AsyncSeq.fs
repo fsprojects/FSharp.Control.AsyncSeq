@@ -9,9 +9,9 @@ open System.Diagnostics
 open System.Collections.Generic
 open System.Threading
 open System.Threading.Tasks
-open System.Runtime.ExceptionServices
 #if !FABLE_COMPILER
 open System.Linq
+open System.Runtime.ExceptionServices
 open System.Threading.Channels
 #endif
 
@@ -1970,9 +1970,11 @@ module AsyncSeq =
     let mbp =
       MailboxProcessor.Start (fun mbp -> async {
         use ie = source.GetEnumerator()
+        // A failed source is never pulled again; its exception is replayed to later requests.
+        let mutable error : ExceptionDispatchInfo = null
         let rec loop () = async {
-          let! (i:int, rep:TaskCompletionSource<'T option>) = mbp.Receive()
-          if i >= cache.Count then
+          let! (i:int, rep:TaskCompletionSource<Choice<'T option, ExceptionDispatchInfo>>) = mbp.Receive()
+          if i >= cache.Count && isNull error then
             try
               let! move = ie.MoveNext()
               match move with
@@ -1981,13 +1983,16 @@ module AsyncSeq =
               | None ->
                 fin.SetResult ()
             with ex ->
-              rep.SetException ex
-          if not fin.Task.IsCompleted then
-            let a = cache.[i]
-            rep.SetResult (Some a)
-            return! loop ()
+              error <- ExceptionDispatchInfo.Capture ex
+              try ie.Dispose() with _ -> ()
+          if i < cache.Count then
+            rep.SetResult (Choice1Of2 (Some cache.[i]))
+            if not fin.Task.IsCompleted then return! loop ()
+          elif isNull error then
+            rep.SetResult (Choice1Of2 None)
           else
-            rep.SetResult None }
+            rep.SetResult (Choice2Of2 error)
+            return! loop () }
         return! loop () })
     asyncSeq {
       if fin.Task.IsCompleted then yield! ofSeq cache else
@@ -2000,10 +2005,11 @@ module AsyncSeq =
         | None ->
             let! next = Async.chooseTasks (fin.Task) (mbp.PostAndAsyncReplyTask (fun rep -> (i,rep)))
             match next with
-            | Choice2Of2 (Some a,_) ->
+            | Choice2Of2 (Choice1Of2 (Some a),_) ->
               yield a
               yield! loop (i + 1)
-            | Choice2Of2 (None,_) -> ()
+            | Choice2Of2 (Choice1Of2 None,_) -> ()
+            | Choice2Of2 (Choice2Of2 error,_) -> error.Throw()
             | Choice1Of2 _ ->
               if i = 0 then yield! ofSeq cache
               else yield! ofSeq (cache |> Seq.skip i) }
