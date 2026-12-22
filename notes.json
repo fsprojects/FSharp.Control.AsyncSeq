@@ -6,7 +6,32 @@
   },
   "issues": [],
   "fixes": [],
-  "checks": [],
+  "checks": [
+    {
+      "area": "code",
+      "checked_at": "2026-12-22",
+      "result": "Fixed AsyncSeq.cache hang on source exception; draft PR from branch repo-assist/fix-cache-source-exception-20261222",
+      "follow_up": "Check PR status"
+    },
+    {
+      "area": "tests",
+      "checked_at": "2026-12-22",
+      "result": "514 tests pass with cache exception regression test",
+      "follow_up": null
+    },
+    {
+      "area": "release",
+      "checked_at": "2026-12-22",
+      "result": "version.props is 4.15.0 but RELEASE_NOTES has 4.17.0 plus Unreleased",
+      "follow_up": "Flagged in monthly issue"
+    }
+  ],
   "completed_actions": [],
-  "priorities": []
+  "priorities": [
+    {
+      "task": 5,
+      "item": "takeWhileInclusive re-pull",
+      "note": "Unverified: may pull source again after it returned None"
+    }
+  ]
 }
