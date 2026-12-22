@@ -5477,3 +5477,31 @@ let ``AsyncSeq.ofIQueryable on empty queryable returns empty`` () =
   let result = AsyncSeq.ofIQueryable query |> AsyncSeq.toArrayAsync |> Async.RunSynchronously
   Assert.AreEqual([||], result)
 #endif
+
+[<Test>]
+let ``AsyncSeq.cache should report a source exception to every enumeration`` () =
+  let pulls = ref 0
+  let disposed = ref 0
+  let source = asyncSeq {
+    use _d = { new System.IDisposable with member _.Dispose() = incr disposed }
+    incr pulls
+    yield 1
+    raise (System.InvalidOperationException "boom") }
+  let cached = AsyncSeq.cache source
+
+  let consume () =
+    let seen = ResizeArray<int>()
+    let task = cached |> AsyncSeq.iter seen.Add |> Async.Catch |> Async.StartAsTask
+    Assert.That(task.Wait 5000, Is.True, "enumeration did not complete")
+    match task.Result with
+    | Choice1Of2 () -> Assert.Fail("expected the source exception")
+    | Choice2Of2 e ->
+      Assert.That(e, Is.TypeOf<System.InvalidOperationException>())
+      Assert.That(e.Message, Is.EqualTo "boom")
+    Assert.That(List.ofSeq seen, Is.EqualTo [ 1 ])
+
+  consume ()
+  consume ()
+  consume ()
+  Assert.That(pulls.Value, Is.EqualTo 1)
+  Assert.That(disposed.Value, Is.EqualTo 1)

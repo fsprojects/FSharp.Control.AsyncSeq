@@ -574,7 +574,9 @@ module AsyncSeq =
 
     /// Create a new asynchronous sequence that caches all elements of the
     /// sequence specified as the input. When accessing the resulting sequence
-    /// multiple times, the input will still be evaluated only once
+    /// multiple times, the input will still be evaluated only once.
+    /// If the input raises an exception, every enumeration yields the cached elements
+    /// and then raises that exception.
     val cache : source:AsyncSeq<'T> -> AsyncSeq<'T>
     #endif
 
