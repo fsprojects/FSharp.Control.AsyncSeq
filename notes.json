@@ -9,8 +9,8 @@
   "checks": [
     {
       "area": "code",
-      "checked_at": "2026-12-22",
-      "result": "Fixed AsyncSeq.cache hang on source exception; draft PR from branch repo-assist/fix-cache-source-exception-20261222",
+      "checked_at": "2026-12-29",
+      "result": "PR #361 open (cache hang). takeWhileInclusive re-pull matches mapAsync behaviour; no change",
       "follow_up": "Check PR status"
     },
     {
@@ -21,17 +21,11 @@
     },
     {
       "area": "release",
-      "checked_at": "2026-12-22",
-      "result": "version.props is 4.15.0 but RELEASE_NOTES has 4.17.0 plus Unreleased",
-      "follow_up": "Flagged in monthly issue"
+      "checked_at": "2026-12-29",
+      "result": "Draft PR for 4.18.0 from branch repo-assist/eng-release-4.18.0-20261229; NuGet latest was 4.15.0; 513 tests pass on main",
+      "follow_up": "Await maintainer; Bcl/Channels wildcard raises floor to 11.0.1"
     }
   ],
   "completed_actions": [],
-  "priorities": [
-    {
-      "task": 5,
-      "item": "takeWhileInclusive re-pull",
-      "note": "Unverified: may pull source again after it returned None"
-    }
-  ]
+  "priorities": []
 }
